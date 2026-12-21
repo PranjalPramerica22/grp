@@ -1,0 +1,50 @@
+﻿@model LoginPageModel
+@{
+    ViewData["Title"] = "Login";
+    Layout = "_Layout";
+}
+
+<div class="login-wrapper">
+    <div class="login-card">
+        <div class="login-brand">
+            <img src="~/images/logo.svg" alt="कर्तव्य" width="120" height="120" style="margin-bottom:12px;" />
+            <h3>कर्तव्य</h3>
+            <p>Enterprise Task Management System</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert-custom alert-danger-custom">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>@Model.ErrorMessage</span>
+            </div>
+        }
+
+        <!-- SSO Login -->
+        <form asp-action="LoginWithCurrentUser" method="post" class="no-spinner">
+            <button type="submit" class="btn btn-primary w-100 btn-lg">
+                <i class="fas fa-desktop"></i> Login with Current User
+            </button>
+            <div class="text-center mt-2">
+                <small style="color:var(--text-muted);">Logged in as: <strong>@Model.CurrentMachineLanID</strong></small>
+            </div>
+        </form>
+
+        <div class="login-divider"><span>OR</span></div>
+
+        <!-- AD Login -->
+        <form asp-action="LoginWithCredentials" method="post" class="no-spinner">
+            <div class="mb-3">
+                <label class="form-label">LAN ID</label>
+                <input type="text" class="form-control" asp-for="LanID" placeholder="Enter your LAN ID" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" class="form-control" asp-for="Password" placeholder="Enter your password" />
+            </div>
+            <button type="submit" class="btn btn-outline-primary w-100 btn-lg">
+                <i class="fas fa-sign-in-alt"></i> Login with Credentials
+            </button>
+        </form>
+    </div>
+</div>

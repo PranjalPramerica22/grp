@@ -1,0 +1,28 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build folders
+bin/
+obj/
+
+# NuGet
+packages/
+*.nupkg
+
+# Logs
+*.log
+
+# Sensitive configuration
+appsettings.Development.json
+.env
+
+# Ignore real app settings containing credentials or connection strings
+appsettings.json
+appsettings.Development.json
+appsettings.Production.json
+appsettings.Local.json
+
+# Keep template/example config files in Git
+!appsettings.Example.json

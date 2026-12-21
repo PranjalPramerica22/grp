@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#0B3D91;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#072A66;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="orangeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FF7A00;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FF9A40;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="clipGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:0.95" />
+      <stop offset="100%" style="stop-color:#E8EDFB;stop-opacity:0.95" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Circle / Shield -->
+  <circle cx="200" cy="200" r="185" fill="url(#shieldGrad)" />
+  <circle cx="200" cy="200" r="170" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.2" />
+
+  <!-- Inner accent ring -->
+  <circle cx="200" cy="195" r="155" fill="none" stroke="url(#orangeGrad)" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.5" />
+
+  <!-- Clipboard body -->
+  <rect x="145" y="100" width="110" height="140" rx="10" ry="10" fill="url(#clipGrad)" />
+  <!-- Clipboard clip -->
+  <rect x="175" y="90" width="50" height="20" rx="6" ry="6" fill="url(#orangeGrad)" />
+  <circle cx="200" cy="100" r="5" fill="#0B3D91" />
+
+  <!-- Checklist lines -->
+  <!-- Item 1 - checked -->
+  <rect x="165" y="125" width="70" height="6" rx="3" fill="#0B3D91" opacity="0.3" />
+  <polyline points="155,128 158,131 163,124" fill="none" stroke="#FF7A00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Item 2 - checked -->
+  <rect x="165" y="145" width="60" height="6" rx="3" fill="#0B3D91" opacity="0.3" />
+  <polyline points="155,148 158,151 163,144" fill="none" stroke="#FF7A00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Item 3 - unchecked -->
+  <rect x="165" y="165" width="65" height="6" rx="3" fill="#0B3D91" opacity="0.15" />
+  <rect x="153" y="163" width="9" height="9" rx="2" fill="none" stroke="#0B3D91" stroke-width="1.5" opacity="0.4" />
+
+  <!-- Item 4 - unchecked -->
+  <rect x="165" y="185" width="55" height="6" rx="3" fill="#0B3D91" opacity="0.15" />
+  <rect x="153" y="183" width="9" height="9" rx="2" fill="none" stroke="#0B3D91" stroke-width="1.5" opacity="0.4" />
+
+  <!-- Checkmark circle (bottom-right of clipboard) -->
+  <circle cx="255" cy="215" r="24" fill="url(#orangeGrad)" />
+  <polyline points="244,215 252,223 267,208" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Clock (top-left accent) -->
+  <circle cx="138" cy="115" r="18" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.7" />
+  <circle cx="138" cy="115" r="2" fill="#FFFFFF" opacity="0.8" />
+  <line x1="138" y1="115" x2="138" y2="104" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+  <line x1="138" y1="115" x2="146" y2="119" stroke="#FF7A00" stroke-width="2" stroke-linecap="round" />
+
+  <!-- Main text: कर्तव्य -->
+  <text x="200" y="290" text-anchor="middle" font-family="'Noto Sans Devanagari', 'Mangal', sans-serif" font-size="52" font-weight="700" fill="#FFFFFF" letter-spacing="2">कर्तव्य</text>
+
+  <!-- Subtitle: TASK TRACKER -->
+  <text x="200" y="325" text-anchor="middle" font-family="'Inter', 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#FF7A00" letter-spacing="4">TASK TRACKER</text>
+
+  <!-- Bottom accent line -->
+  <line x1="155" y1="338" x2="245" y2="338" stroke="#FFFFFF" stroke-width="1" opacity="0.3" />
+</svg>

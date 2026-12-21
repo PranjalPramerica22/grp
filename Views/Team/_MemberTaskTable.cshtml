@@ -1,0 +1,51 @@
+@model List<TaskAssignment>
+
+@if (Model == null || Model.Count == 0)
+{
+    <div class="empty-state"><i class="fas fa-inbox"></i><p>No tasks found.</p></div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table" id="memberTasksTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Project</th>
+                    <th>Task</th>
+                    <th>Priority</th>
+                    <th>Planned End Date</th>
+                    <th>Status</th>
+                    <th>Trail</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var task in Model)
+                {
+                    var rowCls = task.Status == 5 ? "row-completed" : task.Status == 4 ? "row-cancelled" : task.Status == 3 ? "row-needsreview" : task.Status == 2 ? "row-inprogress" : task.IsOverdue ? "row-overdue" : "row-pending";
+                    <tr class="@rowCls">
+                        <td>@task.TaskDetailsID</td>
+                        <td><strong>@task.ProjectName</strong></td>
+                        <td>@(task.TaskToBeDone?.Length > 35 ? task.TaskToBeDone.Substring(0, 35) + "..." : task.TaskToBeDone)</td>
+                        <td><span class="priority-badge priority-@(task.Priority?.ToLower())">@task.Priority</span></td>
+                        <td>
+                            @task.DeadLineDate?.ToString("dd-MMM-yyyy")
+                            @if (task.IsOverdue) { <i class="fas fa-exclamation-circle text-danger ms-1"></i> }
+                        </td>
+                        <td><span class="status-badge status-@(task.StatusName?.ToLower().Replace(" ", ""))">@task.StatusName</span></td>
+                        <td>
+                            <a href="@Url.Action("Timeline", "Team", new { id = task.TaskDetailsID })" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-history"></i> Trail
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <script>
+        if ($.fn.DataTable && !$.fn.DataTable.isDataTable('#memberTasksTable')) {
+            $('#memberTasksTable').DataTable({ order: [[4, 'asc']], pageLength: 10 });
+        }
+    </script>
+}

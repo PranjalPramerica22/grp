@@ -1,0 +1,66 @@
+﻿@model TeamListModel
+@{
+    ViewData["Title"] = "My Team";
+}
+
+<div class="breadcrumb-wrapper">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Dashboard")">Dashboard</a></li>
+            <li class="breadcrumb-item active">My Team</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="content-card">
+    <div class="card-header-custom">
+        <h5><i class="fas fa-users" style="color:var(--primary)"></i> My Direct Reports</h5>
+        <span class="status-badge status-inprogress">@Model.Members.Count Members</span>
+    </div>
+    <div class="card-body-custom">
+        @if (Model.Members.Count == 0)
+        {
+            <div class="empty-state"><i class="fas fa-users"></i><p>No direct reports found.</p></div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table" id="teamTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Designation</th>
+                            <th>Department</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model.Members)
+                        {
+                            <tr>
+                                <td><strong>@m.EmployeeName</strong></td>
+                                <td>@m.Email</td>
+                                <td>@m.Designation</td>
+                                <td>@m.Department</td>
+                                <td>
+                                    <a href="@Url.Action("MemberTasks", "Team", new { id = m.LanID })" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function () {
+    $('#teamTable').DataTable({ order: [[0, 'asc']] });
+});
+</script>
+}

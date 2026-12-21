@@ -1,0 +1,171 @@
+@{
+    ViewData["Title"] = "Cost Savings";
+    var mySavings = ViewBag.MySavings as List<TaskTracker.Models.Entities.CostSaving> ?? new();
+    var allSavings = ViewBag.AllSavings as List<TaskTracker.Models.Entities.CostSaving> ?? new();
+}
+
+<div class="breadcrumb-wrapper">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Dashboard")">Dashboard</a></li>
+            <li class="breadcrumb-item active">Cost Savings</li>
+        </ol>
+    </nav>
+</div>
+
+@if (!string.IsNullOrEmpty(TempData["SuccessMessage"]?.ToString()))
+{ <div class="alert-custom alert-success-custom"><i class="fas fa-check-circle"></i><span>@TempData["SuccessMessage"]</span></div> }
+@if (!string.IsNullOrEmpty(TempData["ErrorMessage"]?.ToString()))
+{ <div class="alert-custom alert-danger-custom"><i class="fas fa-exclamation-circle"></i><span>@TempData["ErrorMessage"]</span></div> }
+
+<div class="content-card">
+    <div class="card-header-custom">
+        <h5><i class="fas fa-piggy-bank" style="color:var(--primary)"></i> Cost Savings</h5>
+        <a href="@Url.Action("Create")" class="btn btn-sm btn-primary"><i class="fas fa-plus"></i> New Entry</a>
+    </div>
+    <div class="card-body-custom">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#myTab">My Created</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#allTab">All</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="myTab">
+                @if (mySavings.Count == 0)
+                { <div class="empty-state"><i class="fas fa-piggy-bank"></i><p>No entries yet.</p></div> }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table" id="mySavingsTable">
+                            <thead><tr>
+                                <th>#</th><th>Project</th><th>Type</th><th>Period</th><th>Saving</th><th>Year</th><th>Department</th><th>Date</th><th>Action</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach (var s in mySavings)
+                                {
+                                    <tr>
+                                        <td>@s.CostSavingId</td>
+                                        <td><strong>@s.ProjectName</strong></td>
+                                        <td><span class="status-badge @(s.SavingType == "Recurring" ? "status-inprogress" : "status-completed")">@s.SavingType</span></td>
+                                        <td><span class="priority-badge priority-p2">@(s.Period ?? "-")</span></td>
+                                        <td><strong>₹ @s.AmountOfSaving.ToString("N2")</strong></td>
+                                        <td>@s.YearOfSaving</td>
+                                        <td>@(s.SubDepartmentName ?? s.DepartmentName ?? "-")</td>
+                                        <td>@s.CreatedOn.ToString("dd-MMM-yyyy")</td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-outline-primary btn-view-cs" data-id="@s.CostSavingId"><i class="fas fa-eye"></i></button>
+                                            <a href="@Url.Action("Edit", new { id = s.CostSavingId })" class="btn btn-sm btn-outline-secondary"><i class="fas fa-edit"></i></a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+            <div class="tab-pane fade" id="allTab">
+                @if (allSavings.Count == 0)
+                { <div class="empty-state"><i class="fas fa-piggy-bank"></i><p>No entries.</p></div> }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table" id="allSavingsTable">
+                            <thead><tr>
+                                <th>#</th><th>Project</th><th>Type</th><th>Period</th><th>Saving</th><th>Year</th><th>Department</th><th>Created By</th><th>Date</th><th>Action</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach (var s in allSavings)
+                                {
+                                    <tr>
+                                        <td>@s.CostSavingId</td>
+                                        <td><strong>@s.ProjectName</strong></td>
+                                        <td><span class="status-badge @(s.SavingType == "Recurring" ? "status-inprogress" : "status-completed")">@s.SavingType</span></td>
+                                        <td><span class="priority-badge priority-p2">@(s.Period ?? "-")</span></td>
+                                        <td><strong>₹ @s.AmountOfSaving.ToString("N2")</strong></td>
+                                        <td>@s.YearOfSaving</td>
+                                        <td>@(s.SubDepartmentName ?? s.DepartmentName ?? "-")</td>
+                                        <td>@s.CreatedByName</td>
+                                        <td>@s.CreatedOn.ToString("dd-MMM-yyyy")</td>
+                                        <td><button type="button" class="btn btn-sm btn-outline-primary btn-view-cs" data-id="@s.CostSavingId"><i class="fas fa-eye"></i></button></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Detail Modal -->
+<div class="modal fade" id="csDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="border-radius:var(--radius-lg);">
+            <div class="modal-header" style="border-bottom:1px solid var(--border);">
+                <h5 class="modal-title"><i class="fas fa-piggy-bank" style="color:var(--primary)"></i> Cost Saving Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="csDetailBody">
+                <div class="text-center py-4"><i class="fas fa-spinner fa-spin"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden data for modal -->
+@foreach (var s in mySavings.Concat(allSavings).DistinctBy(x => x.CostSavingId))
+{
+    <div class="d-none cs-data" data-id="@s.CostSavingId"
+         data-project="@s.ProjectName" data-desc="@s.Description" data-type="@s.SavingType"
+         data-amount="@s.AmountOfSaving.ToString("N2")" data-year="@s.YearOfSaving"
+         data-period="@(s.Period ?? "-")" data-freq="@(s.Frequency ?? "-")"
+         data-dept="@(s.DepartmentName ?? "-")" data-subdept="@(s.SubDepartmentName ?? "-")"
+         data-realisation="@(s.DateOfRealisation?.ToString("dd-MMM-yyyy") ?? "-")"
+         data-proposed="@(s.ProposedDate?.ToString("dd-MMM-yyyy") ?? "-")"
+         data-proposeddetails="@(s.ProposedProjectDetails ?? "-")"
+         data-createdby="@(s.CreatedByName ?? "-")" data-createdon="@s.CreatedOn.ToString("dd-MMM-yyyy")"
+         data-remarks="@(s.Remarks ?? "-")">
+    </div>
+}
+
+@section Scripts {
+<script>
+$(document).ready(function () {
+    $('#mySavingsTable').DataTable({ order: [[7, 'desc']], dom: 'Bfrtip', buttons: ['copy', 'excel'] });
+    $('#allSavingsTable').DataTable({ order: [[8, 'desc']], dom: 'Bfrtip', buttons: ['copy', 'excel'] });
+
+    // View button click
+    $(document).on('click', '.btn-view-cs', function () {
+        var id = $(this).data('id');
+        var d = $('.cs-data[data-id="' + id + '"]');
+        if (d.length === 0) return;
+
+        var html = '<div class="info-grid" style="grid-template-columns:160px 1fr;">';
+        html += row('Project Name', d.data('project'));
+        html += row('Description', d.data('desc'));
+        html += row('Department', d.data('dept'));
+        html += row('Sub Department', d.data('subdept'));
+        html += row('Saving Type', d.data('type'));
+        html += row('Project Saving', '₹ ' + d.data('amount'));
+        html += row('Year of Saving', d.data('year'));
+        html += row('Period', d.data('period'));
+        html += row('Frequency', d.data('freq'));
+        html += row('Date of Realisation', d.data('realisation'));
+        html += row('Proposed Date', d.data('proposed'));
+        html += row('Proposed Details', d.data('proposeddetails'));
+        html += row('Remarks', d.data('remarks'));
+        html += row('Created By', d.data('createdby'));
+        html += row('Created On', d.data('createdon'));
+        html += '</div>';
+
+        $('#csDetailBody').html(html);
+        new bootstrap.Modal(document.getElementById('csDetailModal')).show();
+    });
+
+    function row(label, value) {
+        return '<span class="info-label">' + label + '</span><span class="info-value">' + (value || '-') + '</span>';
+    }
+});
+</script>
+}

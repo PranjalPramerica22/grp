@@ -1,0 +1,63 @@
+﻿@{
+    var hasDR = User.FindFirst("HasDR")?.Value == "True";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var userName = User.Identity?.Name ?? "User";
+    var designation = User.FindFirst("Designation")?.Value ?? "";
+    var initial = !string.IsNullOrEmpty(userName) ? userName.TrimStart('\\').Split('\\').Last().Substring(0, 1).ToUpper() : "U";
+}
+
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <img src="~/images/favicon.svg" alt="कर्तव्य" width="36" height="36" style="border-radius:8px;" />
+        <span class="brand-text">कर्तव्य</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a href="@Url.Action("Index", "Dashboard")" class="nav-item @(currentController == "Dashboard" ? "active" : "")">
+            <i class="fas fa-chart-pie"></i><span>Dashboard</span>
+        </a>
+
+        <div class="nav-divider"></div>
+        <small style="padding:4px 16px;color:var(--sidebar-muted);font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;">Tasks</small>
+
+        <a href="@Url.Action("Index", "CreatedTasks")" class="nav-item @(currentController == "CreatedTasks" ? "active" : "")">
+            <i class="fas fa-pen-to-square"></i><span>Created Tasks</span>
+        </a>
+        <a href="@Url.Action("Index", "AssignedTasks")" class="nav-item @(currentController == "AssignedTasks" ? "active" : "")">
+            <i class="fas fa-clipboard-list"></i><span>My Tasks</span>
+        </a>
+        <a href="@Url.Action("Index", "CreateTask")" class="nav-item @(currentController == "CreateTask" ? "active" : "")">
+            <i class="fas fa-plus-circle"></i><span>New Task</span>
+        </a>
+
+        <div class="nav-divider"></div>
+        <small style="padding:4px 16px;color:var(--sidebar-muted);font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;">Cost Savings</small>
+
+        <a href="@Url.Action("Index", "CostSaving")" class="nav-item @(currentController == "CostSaving" ? "active" : "")">
+            <i class="fas fa-piggy-bank"></i><span>Cost Savings</span>
+        </a>
+
+        @if (hasDR)
+        {
+            <div class="nav-divider"></div>
+            <small style="padding:4px 16px;color:var(--sidebar-muted);font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;">My Team</small>
+
+            <a href="@Url.Action("Index", "Team")" class="nav-item @(currentController == "Team" ? "active" : "")">
+                <i class="fas fa-users"></i><span>My Team</span>
+            </a>
+        }
+
+        <div class="nav-divider"></div>
+        <a href="@Url.Action("Logout", "Login")" class="nav-item">
+            <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="avatar-sm">@initial</div>
+        <div class="user-info">
+            <div class="user-name">@userName</div>
+            <div class="user-role">@designation</div>
+        </div>
+    </div>
+</aside>

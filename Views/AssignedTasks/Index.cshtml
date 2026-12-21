@@ -1,0 +1,205 @@
+﻿@model AssignedTaskListModel
+@{
+    ViewData["Title"] = "My Tasks";
+    var wipTasks = Model.Tasks.Where(t => t.Status != 5 && t.Status != 4).ToList();
+    var completedTasks = Model.Tasks.Where(t => t.Status == 5 || t.Status == 4).ToList();
+}
+
+@functions {
+    // Builds the ordered list of revised dates (oldest -> newest). Falls back to the single
+    // RevisedDate when no explicit history rows exist.
+    static List<DateTime> RevisionChain(TaskTracker.Models.Entities.TaskAssignment t)
+    {
+        if (t.RevisionHistory != null && t.RevisionHistory.Count > 0) return t.RevisionHistory;
+        return t.RevisedDate.HasValue ? new List<DateTime> { t.RevisedDate.Value } : new List<DateTime>();
+    }
+}
+
+<div class="breadcrumb-wrapper">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Dashboard")">Dashboard</a></li>
+            <li class="breadcrumb-item active">My Tasks</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="content-card">
+    <div class="card-header-custom">
+        <h5><i class="fas fa-clipboard-list" style="color:var(--primary)"></i> My Assigned Tasks</h5>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-primary tab-btn active" data-target="wipTab">WIP <span class="badge bg-white text-primary ms-1">@wipTasks.Count</span></button>
+            <button class="btn btn-sm btn-outline-secondary tab-btn" data-target="completedTab">Completed <span class="badge bg-success text-white ms-1">@completedTasks.Count</span></button>
+        </div>
+    </div>
+    <div class="card-body-custom">
+        <!-- WIP Table -->
+        <div id="wipTab">
+            <div class="table-responsive">
+                <table class="table" id="wipTable">
+                    <thead>
+                        <tr>
+                            <th>#</th><th>Project</th><th>Task</th><th>Created By</th><th>Priority</th><th>Planned Start</th><th>Planned End</th><th>Revised End</th><th>Status</th><th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var task in wipTasks)
+                        {
+                            var rowCls = task.Status == 4 ? "row-cancelled" : task.Status == 3 ? "row-needsreview" : task.Status == 2 ? "row-inprogress" : task.IsOverdue ? "row-overdue" : "row-pending";
+                            <tr class="@rowCls">
+                                <td>@task.TaskDetailsID</td>
+                                <td><a href="@Url.Action("Details", new { id = task.TaskDetailsID })" style="color:var(--primary);font-weight:600;">@task.ProjectName</a></td>
+                                <td data-export="@task.TaskToBeDone" title="@task.TaskToBeDone"><a href="@Url.Action("Details", new { id = task.TaskDetailsID })" style="color:var(--text-primary);">@(task.TaskToBeDone?.Length > 30 ? task.TaskToBeDone.Substring(0, 30) + "..." : task.TaskToBeDone)</a></td>
+                                <td>@task.CreatedByName</td>
+                                <td><span class="priority-badge priority-@(task.Priority?.ToLower())">@task.Priority</span></td>
+                                <td>@task.PlannedStartDate?.ToString("dd-MMM-yyyy")</td>
+                                @{
+                                    var wipChain = RevisionChain(task);
+                                    var wipHasRevision = wipChain.Count > 0;
+                                }
+                                <td>
+                                    @if (wipHasRevision)
+                                    {
+                                        <span style="text-decoration:line-through;color:var(--text-muted);">@task.DeadLineDate?.ToString("dd-MMM-yyyy")</span>
+                                    }
+                                    else
+                                    {
+                                        @task.DeadLineDate?.ToString("dd-MMM-yyyy")
+                                    }
+                                    @if (task.IsOverdue) { <i class="fas fa-exclamation-circle text-danger ms-1"></i> }
+                                </td>
+                                <td data-export="@(wipHasRevision ? wipChain[wipChain.Count - 1].ToString("dd-MMM-yyyy") : "")">
+                                    @if (wipHasRevision)
+                                    {
+                                        @for (var i = 0; i < wipChain.Count; i++)
+                                        {
+                                            var isCurrent = i == wipChain.Count - 1;
+                                            if (isCurrent)
+                                            {
+                                                <span style="color:var(--danger);font-weight:600;">@wipChain[i].ToString("dd-MMM-yyyy")</span>
+                                            }
+                                            else
+                                            {
+                                                <span style="text-decoration:line-through;color:var(--text-muted);font-size:0.75rem;">@wipChain[i].ToString("dd-MMM-yyyy")</span><br />
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span style="color:var(--text-muted);">—</span>
+                                    }
+                                </td>
+                                <td><span class="status-badge status-@(task.StatusName?.ToLower().Replace(" ", ""))">@task.StatusName</span></td>
+                                <td><a href="@Url.Action("Details", new { id = task.TaskDetailsID })" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Completed Table -->
+        <div id="completedTab" style="display:none;">
+            <div class="table-responsive">
+                <table class="table" id="completedTable">
+                    <thead>
+                        <tr>
+                            <th>#</th><th>Project</th><th>Task</th><th>Created By</th><th>Priority</th><th>Planned Start</th><th>Planned End</th><th>Revised End</th><th>Status</th><th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var task in completedTasks)
+                        {
+                            var rowCls = task.Status == 4 ? "row-cancelled" : "row-completed";
+                            <tr class="@rowCls">
+                                <td>@task.TaskDetailsID</td>
+                                <td><a href="@Url.Action("Details", new { id = task.TaskDetailsID })" style="color:var(--primary);font-weight:600;">@task.ProjectName</a></td>
+                                <td data-export="@task.TaskToBeDone" title="@task.TaskToBeDone"><a href="@Url.Action("Details", new { id = task.TaskDetailsID })" style="color:var(--text-primary);">@(task.TaskToBeDone?.Length > 30 ? task.TaskToBeDone.Substring(0, 30) + "..." : task.TaskToBeDone)</a></td>
+                                <td>@task.CreatedByName</td>
+                                <td><span class="priority-badge priority-@(task.Priority?.ToLower())">@task.Priority</span></td>
+                                <td>@task.PlannedStartDate?.ToString("dd-MMM-yyyy")</td>
+                                @{
+                                    var cChain = RevisionChain(task);
+                                    var cHasRevision = cChain.Count > 0;
+                                }
+                                <td>
+                                    @if (cHasRevision)
+                                    {
+                                        <span style="text-decoration:line-through;color:var(--text-muted);">@task.DeadLineDate?.ToString("dd-MMM-yyyy")</span>
+                                    }
+                                    else
+                                    {
+                                        @task.DeadLineDate?.ToString("dd-MMM-yyyy")
+                                    }
+                                </td>
+                                <td data-export="@(cHasRevision ? cChain[cChain.Count - 1].ToString("dd-MMM-yyyy") : "")">
+                                    @if (cHasRevision)
+                                    {
+                                        @for (var i = 0; i < cChain.Count; i++)
+                                        {
+                                            var isCurrent = i == cChain.Count - 1;
+                                            if (isCurrent)
+                                            {
+                                                <span style="color:var(--danger);font-weight:600;">@cChain[i].ToString("dd-MMM-yyyy")</span>
+                                            }
+                                            else
+                                            {
+                                                <span style="text-decoration:line-through;color:var(--text-muted);font-size:0.75rem;">@cChain[i].ToString("dd-MMM-yyyy")</span><br />
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span style="color:var(--text-muted);">—</span>
+                                    }
+                                </td>
+                                <td><span class="status-badge status-@(task.StatusName?.ToLower().Replace(" ", ""))">@task.StatusName</span></td>
+                                <td><a href="@Url.Action("Details", new { id = task.TaskDetailsID })" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function () {
+    var exportFormat = {
+        body: function (data, row, col, node) {
+            var exp = $(node).attr('data-export');
+            if (exp !== undefined && exp !== null) return exp;
+            var txt = $('<div>').html(data).text();
+            return $.trim(txt.replace(/\s+/g, ' '));
+        }
+    };
+    var exportButtons = [
+        { extend: 'copy', exportOptions: { format: exportFormat } },
+        { extend: 'excel', exportOptions: { format: exportFormat } },
+        { extend: 'print', exportOptions: { format: exportFormat } }
+    ];
+    var wipDt = $('#wipTable').DataTable({ order: [[0, 'desc']], dom: 'Bfrtip', buttons: exportButtons,
+        initComplete: function () {
+            var filterHtml = '<select id="wipStatusFilter" class="form-select form-select-sm" style="width:auto;font-size:0.78rem;display:inline-block;margin-right:8px;"><option value="">All</option><option value="Pending">Pending</option><option value="In Progress">In Progress</option><option value="Needs Review">Needs Review</option></select>';
+            $('#wipTable_wrapper .dataTables_filter').prepend(filterHtml);
+        }
+    });
+    $('#completedTable').DataTable({ order: [[0, 'desc']], dom: 'Bfrtip', buttons: exportButtons });
+
+    $(document).on('change', '#wipStatusFilter', function () {
+        wipDt.column(8).search($(this).val()).draw();
+    });
+
+    // Tab switching
+    $('.tab-btn').on('click', function () {
+        $('.tab-btn').removeClass('btn-primary active').addClass('btn-outline-secondary');
+        $(this).removeClass('btn-outline-secondary').addClass('btn-primary active');
+        var target = $(this).data('target');
+        $('#wipTab, #completedTab').hide();
+        $('#' + target).show();
+    });
+});
+</script>
+}

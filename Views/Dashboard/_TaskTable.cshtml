@@ -1,0 +1,40 @@
+@model List<TaskAssignment>
+
+@if (Model == null || Model.Count == 0)
+{
+    <div class="empty-state">
+        <i class="fas fa-inbox"></i>
+        <p>No tasks found for this filter.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm" style="margin:0;">
+            <thead>
+                <tr>
+                    <th style="font-size:0.7rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;padding:10px 12px;border-bottom:2px solid var(--border);">Project</th>
+                    <th style="font-size:0.7rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;padding:10px 12px;border-bottom:2px solid var(--border);">Task</th>
+                    <th style="font-size:0.7rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;padding:10px 12px;border-bottom:2px solid var(--border);">Priority</th>
+                    <th style="font-size:0.7rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;padding:10px 12px;border-bottom:2px solid var(--border);">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var task in Model)
+                {
+                    var rowCls = task.Status == 5 ? "row-completed" : task.Status == 4 ? "row-cancelled" : task.Status == 3 ? "row-needsreview" : task.Status == 2 ? "row-inprogress" : task.IsOverdue ? "row-overdue" : "row-pending";
+                    <tr class="@rowCls">
+                        <td style="padding:10px 12px;font-size:0.82rem;">@task.ProjectName</td>
+                        <td style="padding:10px 12px;font-size:0.82rem;">@(task.TaskToBeDone?.Length > 35 ? task.TaskToBeDone.Substring(0, 35) + "..." : task.TaskToBeDone)</td>
+                        <td style="padding:10px 12px;">
+                            <span class="priority-badge priority-@(task.Priority?.ToLower())">@task.Priority</span>
+                        </td>
+                        <td style="padding:10px 12px;">
+                            <span class="status-badge status-@(task.StatusName?.ToLower().Replace(" ", ""))">@task.StatusName</span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

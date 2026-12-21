@@ -1,0 +1,63 @@
+﻿@model TeamMemberTasksModel
+@{
+    ViewData["Title"] = $"{Model.MemberName}'s Tasks";
+}
+
+<div class="breadcrumb-wrapper">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Dashboard")">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Team")">My Team</a></li>
+            <li class="breadcrumb-item active">@Model.MemberName</li>
+        </ol>
+    </nav>
+</div>
+
+<!-- Count Boxes -->
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 24px;">
+    <div class="stat-card hover-lift" data-filter="pending" data-lanid="@Model.MemberLanID">
+        <div class="card-icon bg-warning"><i class="fas fa-hourglass-half"></i></div>
+        <div class="card-value">@Model.PendingCount</div>
+        <div class="card-label">Pending</div>
+    </div>
+    <div class="stat-card hover-lift" data-filter="completed" data-lanid="@Model.MemberLanID">
+        <div class="card-icon bg-success"><i class="fas fa-check-circle"></i></div>
+        <div class="card-value">@Model.CompletedCount</div>
+        <div class="card-label">Completed</div>
+    </div>
+    <div class="stat-card hover-lift active" data-filter="all" data-lanid="@Model.MemberLanID">
+        <div class="card-icon bg-primary"><i class="fas fa-list"></i></div>
+        <div class="card-value">@Model.AllCount</div>
+        <div class="card-label">All Tasks</div>
+    </div>
+</div>
+
+<!-- Task Table -->
+<div class="content-card">
+    <div class="card-header-custom">
+        <h5><i class="fas fa-user" style="color:var(--primary)"></i> @Model.MemberName's Tasks <small style="color:var(--text-muted);font-weight:400;font-size:0.78rem;margin-left:8px;">Read-Only</small></h5>
+        <a href="@Url.Action("Index", "Team")" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left"></i> Back</a>
+    </div>
+    <div class="card-body-custom" id="taskTableContainer">
+        @await Html.PartialAsync("_MemberTaskTable", Model.Tasks)
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function () {
+    $('.stat-card').on('click', function () {
+        $('.stat-card').removeClass('active');
+        $(this).addClass('active');
+        var filter = $(this).data('filter');
+        var lanId = $(this).data('lanid');
+
+        $('#taskTableContainer').html('<div class="empty-state"><div class="spinner-custom" style="margin:0 auto;"></div></div>');
+
+        $.get('@Url.Action("FilterTasks", "Team")', { lanId: lanId, filter: filter }, function (html) {
+            $('#taskTableContainer').html(html);
+        });
+    });
+});
+</script>
+}

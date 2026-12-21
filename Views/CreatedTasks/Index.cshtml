@@ -1,0 +1,260 @@
+﻿@model CreatedTaskListModel
+@{
+    ViewData["Title"] = "Created Tasks";
+    var wipTasks = Model.Tasks.Where(t => t.Status != 5 && t.Status != 4).ToList();
+    var completedTasks = Model.Tasks.Where(t => t.Status == 5 || t.Status == 4).ToList();
+}
+
+@functions {
+    // Returns the revision chain (oldest -> newest) for the assignee that has revisions.
+    // A created task's deadline is task-level, so we surface the first assignee that was revised.
+    static List<DateTime> RevisionChain(TaskTracker.Models.ViewModels.CreatedTaskViewModel task)
+    {
+        var assignee = task.Assignees.FirstOrDefault(a => a.RevisionHistory != null && a.RevisionHistory.Count > 0);
+        if (assignee != null) return assignee.RevisionHistory;
+
+        assignee = task.Assignees.FirstOrDefault(a => a.RevisedDate.HasValue);
+        return assignee?.RevisedDate.HasValue == true
+            ? new List<DateTime> { assignee.RevisedDate.Value }
+            : new List<DateTime>();
+    }
+}
+
+<div class="breadcrumb-wrapper">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Dashboard")">Dashboard</a></li>
+            <li class="breadcrumb-item active">Created Tasks</li>
+        </ol>
+    </nav>
+</div>
+
+@if (!string.IsNullOrEmpty(TempData["SuccessMessage"]?.ToString()))
+{ <div class="alert-custom alert-success-custom"><i class="fas fa-check-circle"></i><span>@TempData["SuccessMessage"]</span></div> }
+@if (!string.IsNullOrEmpty(TempData["ErrorMessage"]?.ToString()))
+{ <div class="alert-custom alert-danger-custom"><i class="fas fa-exclamation-circle"></i><span>@TempData["ErrorMessage"]</span></div> }
+
+<div class="content-card">
+    <div class="card-header-custom">
+        <h5><i class="fas fa-pen-to-square" style="color:var(--primary)"></i> Tasks I Created</h5>
+        <div class="d-flex gap-2 align-items-center">
+            <button class="btn btn-sm btn-primary ct-tab-btn active" data-target="ctWipTab">WIP <span class="badge bg-white text-primary ms-1">@wipTasks.Count</span></button>
+            <button class="btn btn-sm btn-outline-secondary ct-tab-btn" data-target="ctCompletedTab">Completed <span class="badge bg-success text-white ms-1">@completedTasks.Count</span></button>
+            <a href="@Url.Action("Index", "CreateTask")" class="btn btn-sm btn-primary"><i class="fas fa-plus"></i> New Task</a>
+        </div>
+    </div>
+    <div class="card-body-custom">
+        <!-- WIP -->
+        <div id="ctWipTab">
+            <div class="table-responsive">
+                <table class="table" id="ctWipTable">
+                    <thead><tr>
+                        <th>#</th><th>Project</th><th>Task</th><th>Priority</th><th>Start</th><th>End</th><th>Revised End</th><th>Assignees</th><th>Status</th><th>Action</th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var task in wipTasks)
+                        {
+                            var rowCls = task.IsOverdue ? "row-overdue" : "";
+                            <tr class="@rowCls">
+                                <td>@task.TaskMasterID</td>
+                                <td>
+                                    @if (task.Assignees.Count == 1)
+                                    { <a href="@Url.Action("Timeline", "CreatedTasks", new { id = task.Assignees[0].TaskDetailsID })" style="color:var(--primary);font-weight:600;">@task.ProjectName</a> }
+                                    else
+                                    { <a href="#" class="pick-assignee-link" data-bs-toggle="modal" data-bs-target="#pickAssigneeModal" data-taskname="@task.ProjectName" data-assignees="@string.Join("|", task.Assignees.Select(a => $"{a.TaskDetailsID}~{a.UserName}"))" style="color:var(--primary);font-weight:600;">@task.ProjectName</a> }
+                                </td>
+                                <td data-export="@task.TaskToBeDone" title="@task.TaskToBeDone">
+                                    @if (task.Assignees.Count == 1)
+                                    { <a href="@Url.Action("Timeline", "CreatedTasks", new { id = task.Assignees[0].TaskDetailsID })" style="color:var(--text-primary);">@(task.TaskToBeDone.Length > 25 ? task.TaskToBeDone.Substring(0, 25) + "..." : task.TaskToBeDone)</a> }
+                                    else
+                                    { <a href="#" class="pick-assignee-link" data-bs-toggle="modal" data-bs-target="#pickAssigneeModal" data-taskname="@task.ProjectName" data-assignees="@string.Join("|", task.Assignees.Select(a => $"{a.TaskDetailsID}~{a.UserName}"))" style="color:var(--text-primary);">@(task.TaskToBeDone.Length > 25 ? task.TaskToBeDone.Substring(0, 25) + "..." : task.TaskToBeDone)</a> }
+                                </td>
+                                <td><span class="priority-badge priority-@(task.Priority?.ToLower())">@task.Priority</span></td>
+                                <td>@task.PlannedStartDate?.ToString("dd-MMM-yyyy")</td>
+                                @{
+                                    var wipChain = RevisionChain(task);
+                                    var wipHasRevision = wipChain.Count > 0;
+                                }
+                                <td>
+                                    @if (wipHasRevision)
+                                    {
+                                        <span style="text-decoration:line-through;color:var(--text-muted);">@task.DeadLineDate.ToString("dd-MMM-yyyy")</span>
+                                    }
+                                    else
+                                    {
+                                        @task.DeadLineDate.ToString("dd-MMM-yyyy")
+                                    }
+                                    @if (task.IsOverdue) { <i class="fas fa-exclamation-circle text-danger ms-1"></i> }
+                                </td>
+                                <td data-export="@(wipHasRevision ? wipChain[wipChain.Count - 1].ToString("dd-MMM-yyyy") : "")">
+                                    @if (wipHasRevision)
+                                    {
+                                        @for (var i = 0; i < wipChain.Count; i++)
+                                        {
+                                            var isCurrent = i == wipChain.Count - 1;
+                                            if (isCurrent)
+                                            {
+                                                <span style="color:var(--danger);font-weight:600;">@wipChain[i].ToString("dd-MMM-yyyy")</span>
+                                            }
+                                            else
+                                            {
+                                                <span style="text-decoration:line-through;color:var(--text-muted);font-size:0.75rem;">@wipChain[i].ToString("dd-MMM-yyyy")</span><br />
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span style="color:var(--text-muted);">—</span>
+                                    }
+                                </td>
+                                <td data-export="@string.Join(", ", task.Assignees.Select(a => a.UserName))">@foreach (var a in task.Assignees) { <a href="@Url.Action("Timeline", "CreatedTasks", new { id = a.TaskDetailsID })" class="assignee-chip @(a.Status == 5 ? "chip-done" : "chip-pending")"><i class="fas @(a.Status == 5 ? "fa-check-circle" : "fa-clock")" style="font-size:0.6rem;"></i> @a.UserName</a> }</td>
+                                <td><span class="status-badge status-@(task.StatusName?.ToLower().Replace(" ", ""))">@task.StatusName</span></td>
+                                <td>
+                                    @if (task.AllAssigneesCompleted)
+                                    { <form asp-action="FinalComplete" method="post" class="d-inline final-complete-form no-spinner">@Html.AntiForgeryToken()<input type="hidden" name="taskMasterId" value="@task.TaskMasterID" /><button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check-double"></i></button></form> }
+                                    else
+                                    { <span style="color:var(--text-muted);font-size:0.75rem;"><i class="fas fa-clock"></i></span> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Completed -->
+        <div id="ctCompletedTab" style="display:none;">
+            <div class="table-responsive">
+                <table class="table" id="ctCompletedTable">
+                    <thead><tr>
+                        <th>#</th><th>Project</th><th>Task</th><th>Priority</th><th>Start</th><th>End</th><th>Revised End</th><th>Assignees</th><th>Status</th><th>Action</th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var task in completedTasks)
+                        {
+                            var isCancelled = task.Status == 4;
+                            var ctRowCls = isCancelled ? "row-cancelled" : "row-completed";
+                            var ctChain = RevisionChain(task);
+                            var ctHasRevision = ctChain.Count > 0;
+                            <tr class="@ctRowCls">
+                                <td>@task.TaskMasterID</td>
+                                <td>
+                                    @if (task.Assignees.Count == 1)
+                                    { <a href="@Url.Action("Timeline", "CreatedTasks", new { id = task.Assignees[0].TaskDetailsID })" style="color:var(--primary);font-weight:600;">@task.ProjectName</a> }
+                                    else
+                                    { <a href="#" class="pick-assignee-link" data-bs-toggle="modal" data-bs-target="#pickAssigneeModal" data-taskname="@task.ProjectName" data-assignees="@string.Join("|", task.Assignees.Select(a => $"{a.TaskDetailsID}~{a.UserName}"))" style="color:var(--primary);font-weight:600;">@task.ProjectName</a> }
+                                </td>
+                                <td data-export="@task.TaskToBeDone" title="@task.TaskToBeDone">@(task.TaskToBeDone.Length > 25 ? task.TaskToBeDone.Substring(0, 25) + "..." : task.TaskToBeDone)</td>
+                                <td><span class="priority-badge priority-@(task.Priority?.ToLower())">@task.Priority</span></td>
+                                <td>@task.PlannedStartDate?.ToString("dd-MMM-yyyy")</td>
+                                <td>
+                                    @if (ctHasRevision)
+                                    {
+                                        <span style="text-decoration:line-through;color:var(--text-muted);">@task.DeadLineDate.ToString("dd-MMM-yyyy")</span>
+                                    }
+                                    else
+                                    {
+                                        @task.DeadLineDate.ToString("dd-MMM-yyyy")
+                                    }
+                                </td>
+                                <td data-export="@(ctHasRevision ? ctChain[ctChain.Count - 1].ToString("dd-MMM-yyyy") : "")">
+                                    @if (ctHasRevision)
+                                    {
+                                        @for (var i = 0; i < ctChain.Count; i++)
+                                        {
+                                            var isCurrent = i == ctChain.Count - 1;
+                                            if (isCurrent)
+                                            {
+                                                <span style="color:var(--danger);font-weight:600;">@ctChain[i].ToString("dd-MMM-yyyy")</span>
+                                            }
+                                            else
+                                            {
+                                                <span style="text-decoration:line-through;color:var(--text-muted);font-size:0.75rem;">@ctChain[i].ToString("dd-MMM-yyyy")</span><br />
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span style="color:var(--text-muted);">—</span>
+                                    }
+                                </td>
+                                <td data-export="@string.Join(", ", task.Assignees.Select(a => a.UserName))">@foreach (var a in task.Assignees) { <span class="assignee-chip @(isCancelled ? "chip-pending" : "chip-done")"><i class="fas @(isCancelled ? "fa-ban" : "fa-check-circle")" style="font-size:0.6rem;"></i> @a.UserName</span> }</td>
+                                <td><span class="status-badge status-@(task.StatusName?.ToLower().Replace(" ", ""))">@(isCancelled ? "Cancelled" : "Done")</span></td>
+                                <td><span class="status-badge status-@(task.StatusName?.ToLower().Replace(" ", ""))"><i class="fas @(isCancelled ? "fa-ban" : "fa-check")"></i></span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pick Assignee Modal -->
+<div class="modal fade" id="pickAssigneeModal" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content" style="border-radius:var(--radius-lg);">
+            <div class="modal-header" style="border-bottom:1px solid var(--border);padding:12px 16px;">
+                <h6 class="modal-title"><i class="fas fa-users" style="color:var(--primary)"></i> Select Assignee</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="pickAssigneeBody" style="padding:16px;"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function () {
+    var exportFormat = {
+        body: function (data, row, col, node) {
+            var exp = $(node).attr('data-export');
+            if (exp !== undefined && exp !== null) return exp;
+            var txt = $('<div>').html(data).text();
+            return $.trim(txt.replace(/\s+/g, ' '));
+        }
+    };
+    var exportButtons = [
+        { extend: 'copy', exportOptions: { format: exportFormat } },
+        { extend: 'excel', exportOptions: { format: exportFormat } },
+        { extend: 'print', exportOptions: { format: exportFormat } }
+    ];
+    var ctWipDt = $('#ctWipTable').DataTable({ order: [[0, 'desc']], dom: 'Bfrtip', buttons: exportButtons,
+        initComplete: function () {
+            var filterHtml = '<select id="ctWipStatusFilter" class="form-select form-select-sm" style="width:auto;font-size:0.78rem;display:inline-block;margin-right:8px;"><option value="">All</option><option value="Pending">Pending</option><option value="In Progress">In Progress</option><option value="Needs Review">Needs Review</option></select>';
+            $('#ctWipTable_wrapper .dataTables_filter').prepend(filterHtml);
+        }
+    });
+    $('#ctCompletedTable').DataTable({ order: [[0, 'desc']], dom: 'Bfrtip', buttons: exportButtons });
+
+    $(document).on('change', '#ctWipStatusFilter', function () {
+        ctWipDt.column(8).search($(this).val()).draw();
+    });
+
+    // Tab switching
+    $('.ct-tab-btn').on('click', function () {
+        $('.ct-tab-btn').removeClass('btn-primary active').addClass('btn-outline-secondary');
+        $(this).removeClass('btn-outline-secondary').addClass('btn-primary active');
+        $('#ctWipTab, #ctCompletedTab').hide();
+        $('#' + $(this).data('target')).show();
+    });
+
+    // Final Complete confirmation
+    $('.final-complete-form').on('submit', function (e) {
+        e.preventDefault();
+        var form = this;
+        Swal.fire({ title: 'Final Complete', text: 'Mark as completed?', icon: 'question', showCancelButton: true, confirmButtonColor: '#4caf50', confirmButtonText: 'Yes!' }).then(function (r) { if (r.isConfirmed) form.submit(); });
+    });
+
+    // Pick assignee modal
+    $(document).on('click', '.pick-assignee-link', function () {
+        var taskName = $(this).data('taskname');
+        var assignees = $(this).data('assignees').toString().split('|');
+        var html = '<p style="font-size:0.84rem;">Select assignee for <strong>' + taskName + '</strong>:</p><div class="list-group">';
+        assignees.forEach(function (a) { var p = a.split('~'); if (p.length === 2) html += '<a href="/CreatedTasks/Timeline/' + p[0] + '" class="list-group-item list-group-item-action"><i class="fas fa-user-circle me-2" style="color:var(--primary);"></i>' + p[1] + '</a>'; });
+        html += '</div>';
+        $('#pickAssigneeBody').html(html);
+    });
+});
+</script>
+}

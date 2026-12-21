@@ -1,0 +1,187 @@
+@model TaskDetailPageModel
+@{
+    ViewData["Title"] = "Assignee Timeline";
+}
+
+<div class="breadcrumb-wrapper">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Dashboard")">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "CreatedTasks")">Created Tasks</a></li>
+            <li class="breadcrumb-item active">Assignee Timeline</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row g-4">
+    <!-- Task Info -->
+    <div class="col-lg-6">
+        <div class="content-card h-100">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-info-circle" style="color:var(--info)"></i> Task Information</h5>
+            </div>
+            <div class="card-body-custom">
+                <div class="info-grid">
+                    <span class="info-label">Project</span>
+                    <span class="info-value"><strong>@Model.Assignment.ProjectName</strong></span>
+                    <span class="info-label">Description</span>
+                    <span class="info-value">@Model.Assignment.TaskToBeDone</span>
+                    <span class="info-label">Assigned To</span>
+                    <span class="info-value"><strong>@Model.Assignment.UserName</strong> (@Model.Assignment.UserLanID)</span>
+                    <span class="info-label">Priority</span>
+                    <span class="info-value"><span class="priority-badge priority-@(Model.Assignment.Priority?.ToLower())">@Model.Assignment.Priority</span></span>
+                    <span class="info-label">Planned End Date</span>
+                    <span class="info-value">
+                        @Model.Assignment.DeadLineDate?.ToString("dd-MMM-yyyy")
+                        @if (Model.Assignment.IsOverdue) { <span class="status-badge status-overdue ms-2">Overdue</span> }
+                    </span>
+                    <span class="info-label">Est. Hours</span>
+                    <span class="info-value">@(Model.Assignment.EstimatedHours?.ToString("0.##") ?? "—")</span>
+                    <span class="info-label">Status</span>
+                    <span class="info-value"><span class="status-badge status-@(Model.Assignment.StatusName?.ToLower().Replace(" ", ""))">@Model.Assignment.StatusName</span></span>
+                    <span class="info-label">Assigned On</span>
+                    <span class="info-value">@Model.Assignment.AssignedOn.ToString("dd-MMM-yyyy HH:mm")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Creator Remark Form + Revised Date -->
+    <div class="col-lg-6">
+        <div class="content-card">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-comment" style="color:var(--primary)"></i> Add Remark</h5>
+            </div>
+            <div class="card-body-custom">
+                @if (!string.IsNullOrEmpty(TempData["SuccessMessage"]?.ToString()))
+                {
+                    <div class="alert-custom alert-success-custom"><i class="fas fa-check-circle"></i><span>@TempData["SuccessMessage"]</span></div>
+                }
+                @if (!string.IsNullOrEmpty(TempData["ErrorMessage"]?.ToString()))
+                {
+                    <div class="alert-custom alert-danger-custom"><i class="fas fa-exclamation-circle"></i><span>@TempData["ErrorMessage"]</span></div>
+                }
+                <form asp-action="AddRemark" asp-controller="CreatedTasks" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="taskDetailsId" value="@Model.Assignment.TaskDetailsID" />
+                    <div class="mb-3">
+                        <label class="form-label">Remarks <span class="text-danger">*</span></label>
+                        <textarea class="form-control" name="remarks" rows="2" required placeholder="Add your remark..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Attachment</label>
+                        <input type="file" class="form-control" name="attachment" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.txt,.zip" />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"><i class="fas fa-paper-plane"></i> Add Remark</button>
+                </form>
+                <small class="d-block mt-2" style="color:var(--text-muted);">Note: You cannot change the task status. Only remarks can be added.</small>
+            </div>
+        </div>
+
+        @{
+            // Show revised date option always - SP validates if update is allowed
+            var showRevised = true;
+        }
+        @if (showRevised)
+        {
+            <div class="content-card mt-3">
+                <div class="card-header-custom">
+                    <h5><i class="fas fa-calendar-alt" style="color:var(--warning)"></i> Update Revised Date</h5>
+                </div>
+                <div class="card-body-custom">
+                    <form asp-action="UpdateRevisedDate" asp-controller="AssignedTasks" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="taskDetailsId" value="@Model.Assignment.TaskDetailsID" />
+                        <div class="row g-2 align-items-end">
+                            <div class="col-7">
+                                <label class="form-label">Revised End Date <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" name="revisedDate" required value="@(Model.Assignment.RevisedDate?.ToString("yyyy-MM-dd") ?? "")" />
+                            </div>
+                            <div class="col-5">
+                                <button type="submit" class="btn btn-warning w-100"><i class="fas fa-calendar-check"></i> Update</button>
+                            </div>
+                        </div>
+                        @{
+                            var revChain = (Model.Assignment.RevisionHistory != null && Model.Assignment.RevisionHistory.Count > 0)
+                                ? Model.Assignment.RevisionHistory
+                                : (Model.Assignment.RevisedDate.HasValue ? new List<DateTime> { Model.Assignment.RevisedDate.Value } : new List<DateTime>());
+                        }
+                        @if (revChain.Count > 0)
+                        {
+                            <small style="color:var(--text-muted);margin-top:6px;display:block;">
+                                Current: <strong style="color:var(--danger);">@revChain[revChain.Count - 1].ToString("dd-MMM-yyyy")</strong>
+                                @if (revChain.Count > 1)
+                                {
+                                    <span> &nbsp;|&nbsp; Previous: </span>
+                                    @for (var i = 0; i < revChain.Count - 1; i++)
+                                    {
+                                        <span style="text-decoration:line-through;">@revChain[i].ToString("dd-MMM-yyyy")</span>
+                                        @(i < revChain.Count - 2 ? ", " : "")
+                                    }
+                                }
+                            </small>
+                        }
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Activity Trail -->
+<div class="content-card mt-4">
+    <div class="card-header-custom">
+        <h5><i class="fas fa-history" style="color:var(--warning)"></i> Activity Trail</h5>
+        <a href="@Url.Action("Index", "CreatedTasks")" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left"></i> Back</a>
+    </div>
+    <div class="card-body-custom">
+        @if (Model.Assignment.Status == 5 && Model.Assignment.ActualHours.HasValue)
+        {
+            <div style="display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:150px;padding:16px 20px;background:var(--bg);border-radius:var(--radius-md);border:1px solid var(--border);">
+                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);font-weight:600;">Estimated Hours</div>
+                    <div style="font-size:1.5rem;font-weight:700;color:var(--primary);">@(Model.Assignment.EstimatedHours?.ToString("0.##") ?? "—")</div>
+                </div>
+                <div style="flex:1;min-width:150px;padding:16px 20px;background:var(--bg);border-radius:var(--radius-md);border:1px solid var(--border);">
+                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);font-weight:600;">Actual Hours Taken</div>
+                    <div style="font-size:1.5rem;font-weight:700;color:var(--success);">@Model.Assignment.ActualHours.Value.ToString("0.##")</div>
+                </div>
+            </div>
+        }
+
+        @if (Model.Remarks.Count == 0)
+        {
+            <div class="empty-state"><i class="fas fa-inbox"></i><p>No activity yet for this assignee.</p></div>
+        }
+        else
+        {
+            <div class="timeline">
+                @foreach (var remark in Model.Remarks.OrderByDescending(r => r.CreatedOn))
+                {
+                    var tlCls = remark.Status == 5 ? "tl-completed" : remark.Status == 4 ? "tl-cancelled" : remark.Status == 3 ? "tl-needsreview" : remark.Status == 2 ? "tl-inprogress" : remark.Status == 0 ? "tl-pending" : "tl-pending";
+                    <div class="timeline-item @tlCls">
+                        <div class="tl-header">
+                            <span class="tl-user"><i class="fas fa-user-circle me-1"></i> @remark.UserName</span>
+                            <span class="tl-date"><i class="fas fa-clock me-1"></i> @remark.CreatedOn.ToString("dd-MMM-yyyy HH:mm")</span>
+                        </div>
+                        @if (remark.Status == 0)
+                        {
+                            <span class="status-badge status-pending mb-1"><i class="fas fa-comment me-1"></i>Remark</span>
+                        }
+                        else
+                        {
+                            <span class="status-badge status-@(remark.StatusName?.ToLower().Replace(" ", "")) mb-1">@remark.StatusName</span>
+                        }
+                        <div class="tl-body">@remark.Remarks</div>
+                        @if (!string.IsNullOrEmpty(remark.Document))
+                        {
+                            <a href="@remark.Document" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                                <i class="fas fa-paperclip"></i> Attachment
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

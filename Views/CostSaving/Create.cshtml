@@ -1,0 +1,139 @@
+@model TaskTracker.Models.Entities.CostSaving
+@{
+    ViewData["Title"] = "New Cost Saving";
+    var departments = ViewBag.Departments as List<(int Id, string Name)> ?? new();
+    var subDepartments = ViewBag.SubDepartments as List<(int Id, string Name)> ?? new();
+}
+
+<div class="breadcrumb-wrapper">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Dashboard")">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "CostSaving")">Cost Savings</a></li>
+            <li class="breadcrumb-item active">New Entry</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="form-card">
+            <h4 class="mb-3"><i class="fas fa-piggy-bank" style="color:var(--primary)"></i> New Cost Saving</h4>
+
+            @if (!string.IsNullOrEmpty(TempData["ErrorMessage"]?.ToString()))
+            { <div class="alert-custom alert-danger-custom"><i class="fas fa-exclamation-circle"></i><span>@TempData["ErrorMessage"]</span></div> }
+
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <!-- Section 1: Department & Type -->
+                <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;margin-bottom:20px;">
+                    <h6 style="color:var(--text-secondary);margin-bottom:12px;"><i class="fas fa-building me-1"></i> Department & Type</h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Department <span class="text-danger">*</span></label>
+                            <select class="form-select" name="DepartmentId" id="deptSelect" required>
+                                @foreach (var d in departments) { <option value="@d.Id">@d.Name</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Sub Department <span class="text-danger">*</span></label>
+                            <select class="form-select" name="SubDepartmentId" id="subDeptSelect" required>
+                                @foreach (var s in subDepartments) { <option value="@s.Id">@s.Name</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Saving Type <span class="text-danger">*</span></label>
+                            <div class="d-flex gap-3 mt-1">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="SavingType" value="OneTime" id="typeOneTime" checked>
+                                    <label class="form-check-label" for="typeOneTime">One Time</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="SavingType" value="Recurring" id="typeRecurring">
+                                    <label class="form-check-label" for="typeRecurring">Recurring</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Project Details -->
+                <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;margin-bottom:20px;">
+                    <h6 style="color:var(--text-secondary);margin-bottom:12px;"><i class="fas fa-folder me-1"></i> Project Details</h6>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Project Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" asp-for="ProjectName" required maxlength="200" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" asp-for="Description" rows="3"></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Project Saving <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" asp-for="AmountOfSaving" required step="0.01" min="0" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Year of Saving <span class="text-danger">*</span></label>
+                            <select class="form-select" asp-for="YearOfSaving" required>
+                                @for (int y = DateTime.Now.Year + 2; y >= 2020; y--) { <option value="@y" selected="@(y == DateTime.Now.Year)">@y</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Date of Realisation <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" asp-for="DateOfRealisation" required value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-md-6" id="frequencyGroup" style="display:none;">
+                            <label class="form-label">Frequency <span class="text-danger">*</span></label>
+                            <select class="form-select" name="Frequency" id="frequencySelect">
+                                <option value="">Select</option>
+                                <option value="Monthly">Monthly</option>
+                                <option value="Quarterly">Quarterly</option>
+                                <option value="HalfYearly">Half Yearly</option>
+                                <option value="Yearly">Yearly</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Proposed Details -->
+                <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;margin-bottom:20px;">
+                    <h6 style="color:var(--text-secondary);margin-bottom:12px;"><i class="fas fa-calendar-check me-1"></i> Proposed Details</h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Proposed Date</label>
+                            <input type="date" class="form-control" asp-for="ProposedDate" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Proposed Project Details</label>
+                            <textarea class="form-control" asp-for="ProposedProjectDetails" rows="3" placeholder="Enter proposed project details..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="@Url.Action("Index")" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function () {
+    $('input[name="SavingType"]').on('change', function () {
+        if ($(this).val() === 'Recurring') { $('#frequencyGroup').show(); $('#frequencySelect').attr('required', true); }
+        else { $('#frequencyGroup').hide(); $('#frequencySelect').removeAttr('required').val(''); }
+    });
+    $('#deptSelect').on('change', function () {
+        $.get('@Url.Action("GetSubDepartments")', { departmentId: $(this).val() }, function (data) {
+            var opts = ''; data.forEach(function (s) { opts += '<option value="' + s.id + '">' + s.name + '</option>'; });
+            $('#subDeptSelect').html(opts);
+        });
+    });
+});
+</script>
+}

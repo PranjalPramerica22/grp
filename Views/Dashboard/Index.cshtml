@@ -1,0 +1,119 @@
+﻿@model DashboardPageModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<!-- Stat Cards -->
+<div class="stats-grid">
+    <div class="stat-card hover-lift" data-filter="created" data-link="@Url.Action("Index", "CreatedTasks")">
+        <div class="card-icon bg-primary"><i class="fas fa-folder-plus"></i></div>
+        <div class="card-value">@Model.CreatedCount</div>
+        <div class="card-label">Created</div>
+    </div>
+    <div class="stat-card hover-lift" data-filter="assigned" data-link="@Url.Action("Index", "AssignedTasks")">
+        <div class="card-icon bg-info"><i class="fas fa-clipboard-list"></i></div>
+        <div class="card-value">@Model.AssignedCount</div>
+        <div class="card-label">Assigned</div>
+    </div>
+    <div class="stat-card hover-lift" data-filter="pending">
+        <div class="card-icon bg-warning"><i class="fas fa-hourglass-half"></i></div>
+        <div class="card-value">@Model.PendingCount</div>
+        <div class="card-label">Pending</div>
+    </div>
+    <div class="stat-card hover-lift" data-filter="inprogress">
+        <div class="card-icon" style="background:#2196f3;"><i class="fas fa-spinner"></i></div>
+        <div class="card-value">@Model.InProgressCount</div>
+        <div class="card-label">In Progress</div>
+    </div>
+    <div class="stat-card hover-lift" data-filter="completed">
+        <div class="card-icon bg-success"><i class="fas fa-check-circle"></i></div>
+        <div class="card-value">@Model.CompletedCount</div>
+        <div class="card-label">Completed</div>
+    </div>
+    <div class="stat-card hover-lift" data-filter="overdue">
+        <div class="card-icon bg-danger"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="card-value">@Model.OverdueCount</div>
+        <div class="card-label">Overdue</div>
+    </div>
+    <div class="stat-card hover-lift" data-filter="needsreview">
+        <div class="card-icon bg-purple"><i class="fas fa-eye"></i></div>
+        <div class="card-value">@Model.NeedsReviewCount</div>
+        <div class="card-label">Needs Review</div>
+    </div>
+</div>
+
+<!-- Chart + Task List Row -->
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="content-card">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-chart-pie" style="color:var(--primary)"></i> Task Distribution</h5>
+            </div>
+            <div class="card-body-custom chart-container">
+                <canvas id="taskChart" height="260"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="content-card">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-list" style="color:var(--info)"></i> Task List</h5>
+                <span class="status-badge status-inprogress" id="filterLabel">All</span>
+            </div>
+            <div class="card-body-custom" id="taskTableContainer">
+                <div class="empty-state">
+                    <i class="fas fa-hand-pointer"></i>
+                    <p>Click a card above to filter tasks</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function () {
+    // Chart
+    var ctx = document.getElementById('taskChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Pending', 'In Progress', 'Completed', 'Overdue', 'Needs Review'],
+            datasets: [{
+                data: [@Model.PendingCount, @Model.InProgressCount, @Model.CompletedCount, @Model.OverdueCount, @Model.NeedsReviewCount],
+                backgroundColor: ['#ff9800', '#2196f3', '#4caf50', '#f44336', '#7c3aed'],
+                borderWidth: 0,
+                spacing: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '65%',
+            plugins: {
+                legend: { position: 'bottom', labels: { padding: 16, font: { family: 'Inter', size: 12 } } }
+            }
+        }
+    });
+
+    // Card click filter
+    $('.stat-card').on('click', function () {
+        // If card has a direct link, navigate to that page
+        var link = $(this).data('link');
+        if (link) {
+            window.location.href = link;
+            return;
+        }
+
+        $('.stat-card').removeClass('active');
+        $(this).addClass('active');
+        var filter = $(this).data('filter');
+        $('#filterLabel').text(filter.charAt(0).toUpperCase() + filter.slice(1));
+        $('#taskTableContainer').html('<div class="empty-state"><div class="spinner-custom" style="margin:0 auto;"></div></div>');
+
+        $.get('@Url.Action("FilterTasks", "Dashboard")', { filter: filter }, function (html) {
+            $('#taskTableContainer').html(html);
+        });
+    });
+});
+</script>
+}

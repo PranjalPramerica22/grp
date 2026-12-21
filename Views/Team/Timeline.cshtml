@@ -1,0 +1,90 @@
+﻿@model TaskTimelineModel
+@{
+    ViewData["Title"] = "Task Timeline";
+}
+
+<div class="breadcrumb-wrapper">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Dashboard")">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Team")">My Team</a></li>
+            <li class="breadcrumb-item active">Trail</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="content-card h-100">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-info-circle" style="color:var(--info)"></i> Task Information</h5>
+            </div>
+            <div class="card-body-custom">
+                <div class="info-grid">
+                    <span class="info-label">Project</span>
+                    <span class="info-value"><strong>@Model.Assignment.ProjectName</strong></span>
+                    <span class="info-label">Task</span>
+                    <span class="info-value">@Model.Assignment.TaskToBeDone</span>
+                    <span class="info-label">Assigned To</span>
+                    <span class="info-value"><strong>@Model.MemberName</strong></span>
+                    <span class="info-label">Priority</span>
+                    <span class="info-value"><span class="priority-badge priority-@(Model.Assignment.Priority?.ToLower())">@Model.Assignment.Priority</span></span>
+                    <span class="info-label">Planned End Date</span>
+                    <span class="info-value">@Model.Assignment.DeadLineDate?.ToString("dd-MMM-yyyy")</span>
+                    <span class="info-label">Status</span>
+                    <span class="info-value"><span class="status-badge status-@(Model.Assignment.StatusName?.ToLower().Replace(" ", ""))">@Model.Assignment.StatusName</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="content-card h-100">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-lock" style="color:var(--text-muted)"></i> Read-Only View</h5>
+            </div>
+            <div class="card-body-custom">
+                <div class="empty-state" style="padding:32px;">
+                    <i class="fas fa-eye" style="color:var(--text-muted);"></i>
+                    <p style="color:var(--text-secondary);">This is a read-only view.<br/>No status updates allowed from this page.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity Trail -->
+<div class="content-card mt-4">
+    <div class="card-header-custom">
+        <h5><i class="fas fa-history" style="color:var(--warning)"></i> Activity Trail</h5>
+        <button class="btn btn-sm btn-outline-secondary" onclick="history.back()"><i class="fas fa-arrow-left"></i> Back</button>
+    </div>
+    <div class="card-body-custom">
+        @if (Model.Remarks.Count == 0)
+        {
+            <div class="empty-state"><i class="fas fa-inbox"></i><p>No activity trail yet.</p></div>
+        }
+        else
+        {
+            <div class="timeline">
+                @foreach (var remark in Model.Remarks.OrderByDescending(r => r.CreatedOn))
+                {
+                    var tlCls = remark.Status == 5 ? "tl-completed" : remark.Status == 4 ? "tl-cancelled" : remark.Status == 3 ? "tl-needsreview" : remark.Status == 2 ? "tl-inprogress" : "tl-pending";
+                    <div class="timeline-item @tlCls">
+                        <div class="tl-header">
+                            <span class="tl-user"><i class="fas fa-user-circle me-1"></i> @remark.UserName</span>
+                            <span class="tl-date"><i class="fas fa-clock me-1"></i> @remark.CreatedOn.ToString("dd-MMM-yyyy HH:mm")</span>
+                        </div>
+                        <span class="status-badge status-@(remark.StatusName?.ToLower().Replace(" ", "")) mb-1">@remark.StatusName</span>
+                        <div class="tl-body">@remark.Remarks</div>
+                        @if (!string.IsNullOrEmpty(remark.Document))
+                        {
+                            <a href="@remark.Document" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                                <i class="fas fa-paperclip"></i> Attachment
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
